@@ -1,0 +1,1325 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cash Gap Calculator — how much working capital is your agency funding?</title>
+<meta name="description" content="Free calculator for recruitment agencies. Enter your worker numbers, weekly pay and client payment terms to see how much working capital you are funding at any moment — and how much more you would need to add another 50 workers.">
+
+<!--
+  ============================================================================
+  CASH GAP CALCULATOR
+  ----------------------------------------------------------------------------
+  Single-file drop-in. Everything is scoped under .cgc so it will not collide
+  with the styles on your existing site.
+
+  TO EMBED IN AN EXISTING PAGE, copy three things:
+    1. the <style> block below
+    2. the <div class="cgc"> ... </div> markup
+    3. the <script> block at the bottom
+
+  TO RESKIN, edit the CSS custom properties in the :root block (--cgc-*).
+  TO WIRE UP YOUR CRM, edit the CGC_CONFIG object at the top of the script.
+  ============================================================================
+-->
+
+<style>
+/* ==========================================================================
+   1. THEME TOKENS — edit these to match your site exactly
+   ========================================================================== */
+.cgc {
+  /* Surfaces */
+  --cgc-plane:        #0E1116;  /* page background behind the tool          */
+  --cgc-surface:      #151A21;  /* card / chart surface                     */
+  --cgc-surface-2:    #1B212A;  /* inputs, elevated blocks                  */
+  --cgc-surface-3:    #222A34;  /* hover                                    */
+
+  /* Ink */
+  --cgc-ink:          #F5F3EE;  /* primary text                             */
+  --cgc-ink-2:        #B9BEC7;  /* secondary text                           */
+  --cgc-ink-muted:    #8A93A0;  /* axis, captions, help text                */
+
+  /* Gold — the accent. Single-hue ordinal ramp, validated on --cgc-surface  */
+  --cgc-gold:         #C9A227;  /* brand gold: the number that matters      */
+  --cgc-gold-lift:    #E0C25A;  /* hover / hero                             */
+  --cgc-gold-deep:    #8A6A22;  /* the lower step of the same ramp          */
+  --cgc-gold-wash:    rgba(201,162,39,0.10);
+
+  /* Chart chrome */
+  --cgc-dim:          #697386;  /* de-emphasis grey (3.0:1 on surface)      */
+  --cgc-grid:         #242B35;
+  --cgc-hairline:     rgba(245,243,238,0.10);
+
+  /* Status (reserved — never reused as a series colour) */
+  --cgc-good:         #0CA30C;
+  --cgc-warn:         #FAB219;
+
+  --cgc-radius:       14px;
+  --cgc-radius-sm:    9px;
+  --cgc-font: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+
+  color-scheme: dark;
+  font-family: var(--cgc-font);
+  color: var(--cgc-ink);
+  background: var(--cgc-plane);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  padding: clamp(16px, 4vw, 48px) clamp(14px, 4vw, 32px);
+}
+
+/* ==========================================================================
+   2. LAYOUT
+   ========================================================================== */
+.cgc *, .cgc *::before, .cgc *::after { box-sizing: border-box; }
+.cgc__wrap { max-width: 1080px; margin: 0 auto; }
+
+.cgc__eyebrow {
+  font-size: 12px; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--cgc-gold); font-weight: 600; margin: 0 0 10px;
+}
+.cgc__title {
+  font-size: clamp(28px, 4.6vw, 44px); line-height: 1.12; font-weight: 650;
+  letter-spacing: -0.02em; margin: 0 0 14px;
+}
+.cgc__standfirst {
+  font-size: clamp(15px, 1.6vw, 18px); color: var(--cgc-ink-2);
+  margin: 0 0 8px; max-width: 62ch;
+}
+.cgc__nogate {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: 13px; color: var(--cgc-ink-muted); margin: 0 0 30px;
+}
+.cgc__nogate::before {
+  content: ""; width: 7px; height: 7px; border-radius: 50%;
+  background: var(--cgc-good); flex: none;
+}
+
+.cgc__grid { display: grid; gap: 20px; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); align-items: start; }
+@media (max-width: 860px) { .cgc__grid { grid-template-columns: minmax(0, 1fr); } }
+
+.cgc__card {
+  background: var(--cgc-surface); border: 1px solid var(--cgc-hairline);
+  border-radius: var(--cgc-radius); padding: clamp(18px, 2.6vw, 26px);
+}
+.cgc__card + .cgc__card { margin-top: 20px; }
+
+/* Keep the inputs in view while the results are scrolled */
+@media (min-width: 861px) {
+  .cgc__card--sticky { position: sticky; top: 20px; }
+}
+
+.cgc__h2 {
+  font-size: 12px; letter-spacing: .12em; text-transform: uppercase;
+  color: var(--cgc-ink-muted); font-weight: 600; margin: 0 0 18px;
+}
+
+/* ==========================================================================
+   3. FORM
+   ========================================================================== */
+.cgc__field { margin-bottom: 18px; }
+.cgc__label { display: block; font-size: 14px; font-weight: 550; margin-bottom: 6px; }
+.cgc__help { display: block; font-size: 12.5px; color: var(--cgc-ink-muted); margin-bottom: 8px; }
+
+.cgc__inputwrap { position: relative; display: flex; align-items: center; }
+.cgc__prefix, .cgc__suffix {
+  position: absolute; font-size: 14px; color: var(--cgc-ink-muted); pointer-events: none;
+}
+.cgc__prefix { left: 13px; }
+.cgc__suffix { right: 13px; }
+.cgc__inputwrap:has(.cgc__prefix) .cgc__input { padding-left: 28px; }
+.cgc__inputwrap:has(.cgc__suffix) .cgc__input { padding-right: 62px; }
+
+.cgc__input, .cgc__select {
+  width: 100%; font: inherit; font-size: 16px;
+  color: var(--cgc-ink); background: var(--cgc-surface-2);
+  border: 1px solid var(--cgc-hairline); border-radius: var(--cgc-radius-sm);
+  padding: 11px 13px; transition: border-color .15s, box-shadow .15s, background .15s;
+  appearance: none;
+}
+.cgc__select {
+  background-image: linear-gradient(45deg, transparent 50%, var(--cgc-ink-muted) 50%),
+                    linear-gradient(135deg, var(--cgc-ink-muted) 50%, transparent 50%);
+  background-position: calc(100% - 19px) 20px, calc(100% - 13px) 20px;
+  background-size: 6px 6px, 6px 6px; background-repeat: no-repeat;
+  padding-right: 34px;
+}
+.cgc__input:hover, .cgc__select:hover { background: var(--cgc-surface-3); }
+.cgc__input:focus-visible, .cgc__select:focus-visible, .cgc__btn:focus-visible, .cgc__disc:focus-visible {
+  outline: 2px solid var(--cgc-gold); outline-offset: 2px;
+}
+.cgc__input:focus { border-color: var(--cgc-gold); }
+.cgc__input.is-invalid { border-color: var(--cgc-warn); }
+.cgc__err { font-size: 12.5px; color: var(--cgc-warn); margin-top: 6px; display: none; }
+.cgc__err.is-shown { display: block; }
+
+/* Two-up rows: keep the inputs on a common baseline even when the labels
+   and help text wrap to different heights. */
+.cgc__row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: stretch; }
+.cgc__row .cgc__field { display: flex; flex-direction: column; }
+.cgc__row .cgc__inputwrap { margin-top: auto; }
+
+/* Fine tuning disclosure */
+.cgc__details { border-top: 1px solid var(--cgc-hairline); margin-top: 22px; padding-top: 4px; }
+.cgc__summary {
+  cursor: pointer; list-style: none; font-size: 13.5px; font-weight: 550;
+  color: var(--cgc-ink-2); padding: 12px 0; display: flex; align-items: center; gap: 8px;
+}
+.cgc__summary::-webkit-details-marker { display: none; }
+.cgc__summary::before {
+  content: "+"; font-size: 15px; line-height: 1; color: var(--cgc-gold);
+  width: 16px; text-align: center; flex: none;
+}
+.cgc__details[open] .cgc__summary::before { content: "\2212"; }
+.cgc__summary:hover { color: var(--cgc-ink); }
+
+/* ==========================================================================
+   4. RESULTS
+   ========================================================================== */
+.cgc__hero { margin-bottom: 4px; }
+.cgc__herolabel { font-size: 14px; color: var(--cgc-ink-2); margin: 0 0 4px; }
+.cgc__heroval {
+  font-size: clamp(44px, 7.4vw, 68px); font-weight: 650; letter-spacing: -0.03em;
+  line-height: 1.02; color: var(--cgc-gold); margin: 0;
+}
+.cgc__heronote { font-size: 13.5px; color: var(--cgc-ink-muted); margin: 8px 0 0; max-width: 46ch; }
+
+.cgc__kpis {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 1px; background: var(--cgc-hairline);
+  border: 1px solid var(--cgc-hairline); border-radius: var(--cgc-radius-sm);
+  overflow: hidden; margin-top: 26px;
+}
+.cgc__kpi { background: var(--cgc-surface); padding: 15px 16px; }
+.cgc__kpi dt { font-size: 12.5px; color: var(--cgc-ink-muted); margin: 0 0 5px; }
+.cgc__kpi dd { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.015em; }
+.cgc__kpi dd small { font-size: 13px; font-weight: 450; color: var(--cgc-ink-muted); letter-spacing: 0; }
+
+/* ---- Charts ---- */
+.cgc__chart { margin-top: 30px; }
+.cgc__chartttl { font-size: 15px; font-weight: 600; margin: 0 0 3px; }
+.cgc__chartsub { font-size: 13px; color: var(--cgc-ink-muted); margin: 0 0 20px; }
+
+.cgc__legend { display: flex; flex-wrap: wrap; gap: 16px; margin: 0 0 16px; padding: 0; list-style: none; }
+.cgc__legend li { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--cgc-ink-2); }
+.cgc__key { width: 11px; height: 11px; border-radius: 3px; flex: none; }
+
+/* Timeline */
+.cgc__track { position: relative; height: 22px; }
+.cgc__seg {
+  position: absolute; top: 0; height: 22px;
+  border-radius: 0 4px 4px 0;   /* 4px rounded data-end, square at baseline */
+  cursor: default;
+}
+.cgc__seg--dim  { background: var(--cgc-dim); border-radius: 4px; }
+.cgc__seg--gold { background: var(--cgc-gold); }
+.cgc__seglabel {
+  position: absolute; top: 0; height: 22px; display: flex; align-items: center;
+  font-size: 12px; font-weight: 600; white-space: nowrap; pointer-events: none;
+}
+.cgc__seglabel--in  { color: #17140A; padding: 0 9px; }
+.cgc__seglabel--out { color: var(--cgc-ink); padding-left: 9px; }
+
+.cgc__axis { position: relative; height: 30px; margin-top: 7px; border-top: 1px solid var(--cgc-grid); }
+.cgc__tick {
+  position: absolute; top: 0; font-size: 11.5px; color: var(--cgc-ink-muted);
+  transform: translateX(-50%); padding-top: 6px; white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.cgc__tick::before {
+  content: ""; position: absolute; top: 0; left: 50%; width: 1px; height: 4px;
+  background: var(--cgc-grid);
+}
+/* End labels anchor inward so they never clip; the mark stays on the true day */
+.cgc__tick--start { transform: none; }
+.cgc__tick--start::before { left: 0; }
+.cgc__tick--end { transform: translateX(-100%); }
+.cgc__tick--end::before { left: auto; right: 0; }
+
+.cgc__milestones { list-style: none; margin: 22px 0 0; padding: 0; display: grid; gap: 11px; }
+.cgc__milestone { display: grid; grid-template-columns: 12px 1fr auto; gap: 11px; align-items: baseline; font-size: 13.5px; }
+.cgc__dot { width: 9px; height: 9px; border-radius: 50%; background: var(--cgc-dim); transform: translateY(1px); }
+.cgc__dot--gold { background: var(--cgc-gold); }
+.cgc__dot--hollow { background: transparent; border: 2px solid var(--cgc-dim); }
+.cgc__mday { color: var(--cgc-ink-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Growth comparison */
+.cgc__bars { display: grid; gap: 18px; }
+.cgc__bar { display: grid; grid-template-columns: minmax(96px, 132px) minmax(0, 1fr); gap: 14px; align-items: center; }
+.cgc__barlabel { font-size: 13px; color: var(--cgc-ink-2); }
+@media (max-width: 620px) {
+  .cgc__bar { grid-template-columns: minmax(0, 1fr); gap: 7px; }
+  .cgc__bars { gap: 22px; }
+}
+.cgc__barline { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.cgc__bartrack { flex: 1 1 auto; display: flex; height: 22px; min-width: 0; }
+.cgc__barseg { height: 22px; min-width: 2px; }
+.cgc__barseg--base { background: var(--cgc-gold-deep); border-radius: 4px 0 0 4px; }
+.cgc__barseg--base.is-only { border-radius: 4px; }
+.cgc__barseg--add  { background: var(--cgc-gold); border-radius: 0 4px 4px 0; margin-left: 2px; } /* 2px surface gap */
+.cgc__barval { font-size: 13.5px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* Callout */
+.cgc__callout {
+  margin-top: 30px; padding: 18px 20px; border-radius: var(--cgc-radius-sm);
+  background: var(--cgc-gold-wash); border: 1px solid rgba(201,162,39,0.26);
+  font-size: 14px; color: var(--cgc-ink-2);
+}
+.cgc__callout strong { color: var(--cgc-ink); font-weight: 600; }
+.cgc__callout p { margin: 0; }
+.cgc__callout p + p { margin-top: 9px; }
+
+/* Table view */
+.cgc__tablewrap { overflow-x: auto; margin-top: 10px; -webkit-overflow-scrolling: touch; }
+.cgc__table { width: 100%; border-collapse: collapse; font-size: 13.5px; min-width: 420px; }
+.cgc__table th, .cgc__table td { text-align: left; padding: 9px 12px 9px 0; border-bottom: 1px solid var(--cgc-grid); }
+.cgc__table td:last-child, .cgc__table th:last-child {
+  text-align: right; padding-right: 0; font-variant-numeric: tabular-nums;
+}
+.cgc__table th { color: var(--cgc-ink-muted); font-weight: 550; }
+.cgc__table tbody th { color: var(--cgc-ink-2); font-weight: 450; }
+.cgc__table caption { text-align: left; font-size: 12.5px; color: var(--cgc-ink-muted); padding-bottom: 8px; }
+
+/* ==========================================================================
+   5. NEXT STEP / BUTTONS
+   ========================================================================== */
+.cgc__btn {
+  font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
+  border-radius: var(--cgc-radius-sm); padding: 12px 20px;
+  border: 1px solid transparent; transition: background .15s, border-color .15s, color .15s;
+}
+.cgc__btn--primary { background: var(--cgc-gold); color: #17140A; }
+.cgc__btn--primary:hover { background: var(--cgc-gold-lift); }
+.cgc__btn--primary[disabled] { opacity: .55; cursor: not-allowed; }
+.cgc__btn--ghost { background: transparent; color: var(--cgc-ink); border-color: var(--cgc-hairline); }
+.cgc__btn--ghost:hover { background: var(--cgc-surface-2); border-color: var(--cgc-ink-muted); }
+
+.cgc__actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+
+.cgc__form2 { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); align-items: end; }
+.cgc__consent { font-size: 12.5px; color: var(--cgc-ink-muted); margin: 14px 0 0; max-width: 68ch; }
+.cgc__consent a { color: var(--cgc-gold); }
+.cgc__status { font-size: 13.5px; margin: 14px 0 0; min-height: 1.2em; }
+.cgc__status--ok   { color: var(--cgc-good); }
+.cgc__status--err  { color: var(--cgc-warn); }
+
+/* ==========================================================================
+   6. DISCLAIMER + FOOTER
+   ========================================================================== */
+.cgc__disclaimer {
+  margin-top: 22px; padding: 16px 18px; border-radius: var(--cgc-radius-sm);
+  border: 1px solid var(--cgc-hairline); background: var(--cgc-surface);
+  font-size: 12.5px; color: var(--cgc-ink-muted); line-height: 1.6;
+}
+.cgc__disclaimer strong { color: var(--cgc-ink-2); font-weight: 600; }
+.cgc__disclaimer p { margin: 0; }
+.cgc__disclaimer p + p { margin-top: 8px; }
+
+.cgc__sr {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* Tooltip */
+.cgc__tip {
+  position: fixed; z-index: 60; pointer-events: none; opacity: 0;
+  transition: opacity .12s; background: var(--cgc-surface-3);
+  border: 1px solid var(--cgc-hairline); border-radius: 8px;
+  padding: 8px 11px; font-size: 12.5px; color: var(--cgc-ink);
+  box-shadow: 0 8px 24px rgba(0,0,0,.5); max-width: 250px;
+}
+.cgc__tip.is-on { opacity: 1; }
+.cgc__tip b { display: block; font-weight: 600; margin-bottom: 2px; }
+.cgc__tip span { color: var(--cgc-ink-muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  .cgc *, .cgc *::before, .cgc *::after { transition: none !important; animation: none !important; }
+}
+
+/* ==========================================================================
+   7. PRINT — "save as PDF" from the browser, ink-friendly
+   ========================================================================== */
+@media print {
+  .cgc {
+    background: #fff; color: #111; padding: 0;
+    --cgc-surface: #fff; --cgc-surface-2: #fff; --cgc-surface-3: #fff;
+    --cgc-ink: #111; --cgc-ink-2: #333; --cgc-ink-muted: #666;
+    --cgc-hairline: #ccc; --cgc-grid: #ddd; --cgc-dim: #9aa0aa;
+    --cgc-gold-wash: #fdf8e7;
+  }
+  .cgc__no-print, .cgc__actions, .cgc__details { display: none !important; }
+  .cgc__card { break-inside: avoid; border-color: #ddd; }
+  .cgc__chart { break-inside: avoid; }
+  .cgc__seg, .cgc__barseg { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .cgc__details[open] { display: block !important; }
+}
+</style>
+</head>
+<body>
+
+<div class="cgc">
+<div class="cgc__wrap">
+
+  <p class="cgc__eyebrow">Free tool for recruitment agencies</p>
+  <h1 class="cgc__title">The cash gap calculator</h1>
+  <p class="cgc__standfirst">
+    You pay your workers long before your clients pay you. This shows how much of your own
+    money is sitting in that gap right now — and how much more you would need to put in to
+    grow your headcount.
+  </p>
+  <p class="cgc__nogate">Free to use. No email required.</p>
+
+  <div class="cgc__grid">
+
+    <!-- ================= INPUTS ================= -->
+    <form class="cgc__card cgc__card--sticky cgc__no-print" id="cgc-form" novalidate>
+      <h2 class="cgc__h2">Your numbers</h2>
+
+      <div class="cgc__field">
+        <label class="cgc__label" for="cgc-workers">Workers out on assignment</label>
+        <span class="cgc__help">Average number you are paying in a typical week.</span>
+        <div class="cgc__inputwrap">
+          <input class="cgc__input" id="cgc-workers" name="workers" type="number"
+                 inputmode="numeric" min="1" max="100000" step="1" value="40" required>
+        </div>
+        <p class="cgc__err" id="cgc-err-workers">Enter a number between 1 and 100,000.</p>
+      </div>
+
+      <div class="cgc__field">
+        <label class="cgc__label" for="cgc-pay">Average weekly pay per worker</label>
+        <span class="cgc__help">Gross pay before your employment costs.</span>
+        <div class="cgc__inputwrap">
+          <span class="cgc__prefix">£</span>
+          <input class="cgc__input" id="cgc-pay" name="pay" type="number"
+                 inputmode="decimal" min="1" max="20000" step="10" value="520" required>
+        </div>
+        <p class="cgc__err" id="cgc-err-pay">Enter a weekly pay figure between £1 and £20,000.</p>
+      </div>
+
+      <div class="cgc__field">
+        <label class="cgc__label" for="cgc-terms">Client payment terms</label>
+        <span class="cgc__help">Days from invoice to money in the bank. Use what they actually pay, not what the contract says.</span>
+        <div class="cgc__inputwrap">
+          <input class="cgc__input" id="cgc-terms" name="terms" type="number"
+                 inputmode="numeric" min="0" max="365" step="1" value="45" required>
+          <span class="cgc__suffix">days</span>
+        </div>
+        <p class="cgc__err" id="cgc-err-terms">Enter a number of days between 0 and 365.</p>
+      </div>
+
+      <div class="cgc__field">
+        <label class="cgc__label" for="cgc-extra">Workers you want to add</label>
+        <div class="cgc__inputwrap">
+          <input class="cgc__input" id="cgc-extra" name="extra" type="number"
+                 inputmode="numeric" min="0" max="100000" step="5" value="50">
+        </div>
+        <p class="cgc__err" id="cgc-err-extra">Enter a number between 0 and 100,000.</p>
+      </div>
+
+      <details class="cgc__details">
+        <summary class="cgc__summary">Fine tuning</summary>
+
+        <div class="cgc__field">
+          <label class="cgc__label" for="cgc-payfreq">How often you pay workers</label>
+          <select class="cgc__select" id="cgc-payfreq" name="payfreq">
+            <option value="7" selected>Weekly</option>
+            <option value="14">Fortnightly</option>
+            <option value="28">Four-weekly</option>
+            <option value="30">Monthly</option>
+          </select>
+        </div>
+
+        <div class="cgc__row">
+          <div class="cgc__field">
+            <label class="cgc__label" for="cgc-paylag">Payroll delay</label>
+            <span class="cgc__help">Days after the pay period ends that money leaves your account.</span>
+            <div class="cgc__inputwrap">
+              <input class="cgc__input" id="cgc-paylag" name="paylag" type="number"
+                     inputmode="numeric" min="0" max="90" step="1" value="5">
+            </div>
+          </div>
+          <div class="cgc__field">
+            <label class="cgc__label" for="cgc-invlag">Invoicing delay</label>
+            <span class="cgc__help">Days after the period ends before the invoice goes out.</span>
+            <div class="cgc__inputwrap">
+              <input class="cgc__input" id="cgc-invlag" name="invlag" type="number"
+                     inputmode="numeric" min="0" max="90" step="1" value="3">
+            </div>
+          </div>
+        </div>
+
+        <div class="cgc__field">
+          <label class="cgc__label" for="cgc-invfreq">How often you invoice</label>
+          <select class="cgc__select" id="cgc-invfreq" name="invfreq">
+            <option value="7" selected>Weekly</option>
+            <option value="14">Fortnightly</option>
+            <option value="30">Monthly</option>
+          </select>
+        </div>
+
+        <div class="cgc__row">
+          <div class="cgc__field">
+            <label class="cgc__label" for="cgc-oncost">Employment on-costs</label>
+            <span class="cgc__help">Employer NI, pension and holiday on top of pay.</span>
+            <div class="cgc__inputwrap">
+              <input class="cgc__input" id="cgc-oncost" name="oncost" type="number"
+                     inputmode="decimal" min="0" max="100" step="0.5" value="25">
+              <span class="cgc__suffix">%</span>
+            </div>
+          </div>
+          <div class="cgc__field">
+            <label class="cgc__label" for="cgc-margin">Gross margin</label>
+            <span class="cgc__help">Your margin as a share of the charge rate.</span>
+            <div class="cgc__inputwrap">
+              <input class="cgc__input" id="cgc-margin" name="margin" type="number"
+                     inputmode="decimal" min="0" max="95" step="0.5" value="8">
+              <span class="cgc__suffix">%</span>
+            </div>
+          </div>
+        </div>
+      </details>
+    </form>
+
+    <!-- ================= RESULTS ================= -->
+    <div>
+      <section class="cgc__card" aria-labelledby="cgc-results-h">
+        <h2 class="cgc__h2" id="cgc-results-h">What you are funding</h2>
+
+        <div class="cgc__hero">
+          <p class="cgc__herolabel" id="cgc-hero-label">Working capital tied up at any moment</p>
+          <p class="cgc__heroval" id="cgc-hero-value">£0</p>
+          <p class="cgc__heronote" id="cgc-hero-note"></p>
+        </div>
+
+        <dl class="cgc__kpis">
+          <div class="cgc__kpi">
+            <dt>Cash gap</dt>
+            <dd id="cgc-kpi-gap">0 <small>days</small></dd>
+          </div>
+          <div class="cgc__kpi">
+            <dt>Funded per worker</dt>
+            <dd id="cgc-kpi-perworker">£0</dd>
+          </div>
+          <div class="cgc__kpi">
+            <dt>Weekly payroll cost</dt>
+            <dd id="cgc-kpi-payroll">£0</dd>
+          </div>
+          <div class="cgc__kpi">
+            <dt>Sales ledger</dt>
+            <dd id="cgc-kpi-ledger">£0</dd>
+          </div>
+        </dl>
+
+        <!-- Chart 1: the cash cycle (emphasis — gold accent + de-emphasis grey) -->
+        <div class="cgc__chart">
+          <h3 class="cgc__chartttl">Where the gap comes from</h3>
+          <p class="cgc__chartsub" id="cgc-tl-sub">One week of work, from the day it is done to the day the client pays.</p>
+
+          <ul class="cgc__legend">
+            <li><span class="cgc__key" style="background:var(--cgc-dim)"></span> Before you pay out</li>
+            <li id="cgc-legend-gap"><span class="cgc__key" style="background:var(--cgc-gold)"></span> You are funding this</li>
+          </ul>
+
+          <div class="cgc__track" id="cgc-track" role="img" aria-labelledby="cgc-tl-desc"></div>
+          <p class="cgc__sr" id="cgc-tl-desc"></p>
+          <div class="cgc__axis" id="cgc-axis"></div>
+
+          <ul class="cgc__milestones" id="cgc-milestones"></ul>
+        </div>
+
+        <!-- Chart 2: growth scenario (single-hue ordinal ramp, 2 steps) -->
+        <div class="cgc__chart" id="cgc-growth-chart">
+          <h3 class="cgc__chartttl" id="cgc-growth-ttl">What growth costs you in cash</h3>
+          <p class="cgc__chartsub" id="cgc-growth-sub"></p>
+
+          <ul class="cgc__legend">
+            <li><span class="cgc__key" style="background:var(--cgc-gold-deep)"></span> Funding today</li>
+            <li><span class="cgc__key" style="background:var(--cgc-gold)"></span> Extra funding needed</li>
+          </ul>
+
+          <div class="cgc__bars" id="cgc-bars" role="img" aria-labelledby="cgc-growth-desc"></div>
+          <p class="cgc__sr" id="cgc-growth-desc"></p>
+        </div>
+
+        <div class="cgc__callout" id="cgc-callout"></div>
+
+        <details class="cgc__details">
+          <summary class="cgc__summary">See all the numbers</summary>
+          <div class="cgc__tablewrap">
+            <table class="cgc__table" id="cgc-table">
+              <caption>Every figure behind the results above.</caption>
+              <thead><tr><th scope="col">Measure</th><th scope="col">Value</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </details>
+      </section>
+
+      <!-- ================= OPTIONAL NEXT STEP ================= -->
+      <section class="cgc__card cgc__no-print" aria-labelledby="cgc-next-h">
+        <h2 class="cgc__h2" id="cgc-next-h">Optional — get the full breakdown</h2>
+        <p style="margin:0 0 18px;font-size:14px;color:var(--cgc-ink-2);max-width:60ch">
+          Want this as a PDF you can put in front of your accountant or your bank? Add your
+          email and we will send the full working, with your figures in it.
+        </p>
+
+        <form class="cgc__form2" id="cgc-lead">
+          <div>
+            <label class="cgc__label" for="cgc-name">Your name</label>
+            <input class="cgc__input" id="cgc-name" name="name" type="text" autocomplete="name">
+          </div>
+          <div>
+            <label class="cgc__label" for="cgc-company">Agency</label>
+            <input class="cgc__input" id="cgc-company" name="company" type="text" autocomplete="organization">
+          </div>
+          <div>
+            <label class="cgc__label" for="cgc-email">Email</label>
+            <input class="cgc__input" id="cgc-email" name="email" type="email"
+                   autocomplete="email" required placeholder="you@agency.co.uk">
+          </div>
+          <div>
+            <button class="cgc__btn cgc__btn--primary" type="submit" id="cgc-send">Send me the breakdown</button>
+          </div>
+        </form>
+
+        <p class="cgc__status" id="cgc-leadstatus" role="status" aria-live="polite"></p>
+
+        <p class="cgc__consent">
+          We will use your details to send the breakdown and to follow up about it. No lists,
+          no sharing with third parties, unsubscribe at any time. See our
+          <a href="/privacy" id="cgc-privacy-link">privacy notice</a>.
+        </p>
+
+        <div class="cgc__actions">
+          <button class="cgc__btn cgc__btn--ghost" type="button" id="cgc-print">Print or save as PDF</button>
+          <button class="cgc__btn cgc__btn--ghost" type="button" id="cgc-share">Copy link to share</button>
+        </div>
+      </section>
+
+      <div class="cgc__disclaimer">
+        <p><strong>This is an illustration, not advice.</strong> The figures above are estimates
+        generated from the numbers you entered, using a simplified model of a standard temporary
+        recruitment cash cycle. They take no account of your actual contracts, invoicing practice,
+        bad debt, seasonality, tax position or existing facilities.</p>
+        <p>Nothing here is financial, accounting, tax or legal advice, and it is not a recommendation
+        to take out any product. We are an introducer and give no advice. Please take your own
+        professional advice before making any decision based on these figures.</p>
+      </div>
+
+  </div><!-- /results column -->
+  </div><!-- /grid -->
+</div><!-- /wrap -->
+</div><!-- /cgc -->
+
+<div class="cgc__tip" id="cgc-tip" aria-hidden="true"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ==========================================================================
+     CONFIG — the only block you need to edit to go live
+     ========================================================================== */
+  var CGC_CONFIG = {
+
+    // --- Where the optional email step sends its data -----------------------
+    // Pick ONE of the two. Leave both blank and the tool still works fully;
+    // the lead payload is just logged to the console instead of being sent.
+    crm: {
+      // Option A — HubSpot Forms API. Create a form in HubSpot, then paste the
+      // portal ID and form GUID here. Field names below must match the form's
+      // internal property names.
+      hubspot: {
+        portalId: "",   // e.g. "12345678"
+        formGuid: ""    // e.g. "0a1b2c3d-4e5f-6789-abcd-ef0123456789"
+      },
+
+      // Option B — your own endpoint. Receives a JSON POST of the payload
+      // built by buildPayload() below.
+      endpoint: ""      // e.g. "https://yoursite.co.uk/api/cash-gap-lead"
+    },
+
+    // --- Copy you may want to change --------------------------------------
+    privacyUrl: "/privacy",
+
+    // --- Assumptions you may want to change -------------------------------
+    // Advance rate used for the invoice finance illustration.
+    advanceRate: 0.90
+  };
+
+  /* ==========================================================================
+     THE MODEL
+
+     Every pound of payroll cost is funded from the day it leaves your account
+     to the day the client's money arrives. In steady state the amount you are
+     funding at any moment is simply:
+
+         daily cost outlay  x  the length of that gap in days
+
+     Both ends are measured from the day the work is actually done, which is
+     what makes the pay-frequency effect show up correctly (an agency that pays
+     monthly holds its cash a lot longer than one that pays weekly).
+
+         days to pay workers = payPeriod/2 + payrollDelay
+         days to cash in     = invoicePeriod/2 + invoiceDelay + clientTerms
+         cash gap            = days to cash in - days to pay workers
+
+     The /2 terms are there because work is spread across the period, so the
+     average pound of work sits at its midpoint.
+     ========================================================================== */
+
+  function compute(v) {
+    var weeklyCost   = v.workers * v.pay * (1 + v.oncost / 100);
+    var dailyCost    = weeklyCost / 7;
+
+    var daysToPay    = v.payfreq / 2 + v.paylag;
+    var daysToInv    = v.invfreq / 2 + v.invlag;
+    var daysToCash   = daysToInv + v.terms;
+    var gapDays      = daysToCash - daysToPay;
+
+    var working      = dailyCost * gapDays;
+
+    var extraWeekly  = v.extra * v.pay * (1 + v.oncost / 100);
+    var extraFunding = (extraWeekly / 7) * gapDays;
+
+    // Sales ledger = invoiced but unpaid, at charge value (what a funder lends against)
+    var chargeFactor = v.margin >= 95 ? 20 : 1 / (1 - v.margin / 100);
+    var dailyCharge  = dailyCost * chargeFactor;
+    var ledger       = dailyCharge * v.terms;
+    var advance      = ledger * CGC_CONFIG.advanceRate;
+
+    return {
+      weeklyCost: weeklyCost,
+      dailyCost: dailyCost,
+      daysToPay: daysToPay,
+      daysToInvoice: daysToInv,
+      daysToCash: daysToCash,
+      gapDays: gapDays,
+      working: working,
+      perWorker: v.workers ? working / v.workers : 0,
+      extraWeekly: extraWeekly,
+      extraFunding: extraFunding,
+      totalAfter: working + extraFunding,
+      ledger: ledger,
+      advance: advance,
+      // Every 7 days shaved off client terms releases one week of outlay
+      weekOfTerms: dailyCost * 7
+    };
+  }
+
+  /* ==========================================================================
+     FORMATTING
+     ========================================================================== */
+  var gbp0 = new Intl.NumberFormat("en-GB", {
+    style: "currency", currency: "GBP", maximumFractionDigits: 0
+  });
+  function money(n) {
+    if (!isFinite(n)) return "—";
+    return gbp0.format(Math.round(n));
+  }
+  function days(n) {
+    var r = Math.round(n * 10) / 10;
+    return (Math.abs(r % 1) < 0.05 ? Math.round(r) : r.toFixed(1));
+  }
+  function plural(n, one, many) { return Math.abs(n) === 1 ? one : many; }
+
+  /* ==========================================================================
+     READ + VALIDATE THE FORM
+     ========================================================================== */
+  var FIELDS = {
+    workers: { el: null, min: 1,  max: 100000, def: 40,  err: "cgc-err-workers" },
+    pay:     { el: null, min: 1,  max: 20000,  def: 520, err: "cgc-err-pay" },
+    terms:   { el: null, min: 0,  max: 365,    def: 45,  err: "cgc-err-terms" },
+    extra:   { el: null, min: 0,  max: 100000, def: 50,  err: "cgc-err-extra" },
+    paylag:  { el: null, min: 0,  max: 90,     def: 5 },
+    invlag:  { el: null, min: 0,  max: 90,     def: 3 },
+    oncost:  { el: null, min: 0,  max: 100,    def: 25 },
+    margin:  { el: null, min: 0,  max: 95,     def: 8 }
+  };
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  function readValues() {
+    var v = {}, ok = true;
+
+    Object.keys(FIELDS).forEach(function (key) {
+      var f = FIELDS[key];
+      var raw = f.el.value.trim();
+      var n = raw === "" ? NaN : Number(raw);
+      var valid = isFinite(n) && n >= f.min && n <= f.max;
+
+      if (!valid) { ok = false; n = f.def; }
+
+      f.el.classList.toggle("is-invalid", !valid && raw !== "");
+      if (f.err) {
+        $(f.err).classList.toggle("is-shown", !valid && raw !== "");
+      }
+      v[key] = n;
+    });
+
+    v.payfreq = Number($("cgc-payfreq").value) || 7;
+    v.invfreq = Number($("cgc-invfreq").value) || 7;
+    v.valid = ok;
+    return v;
+  }
+
+  /* ==========================================================================
+     TOOLTIP
+     ========================================================================== */
+  var tip = $("cgc-tip");
+  function bindTip(el, title, detail) {
+    el.setAttribute("tabindex", "0");
+    var show = function (e) {
+      tip.innerHTML = "<b></b><span></span>";
+      tip.querySelector("b").textContent = title;
+      tip.querySelector("span").textContent = detail;
+      tip.classList.add("is-on");
+      position(e);
+    };
+    var position = function (e) {
+      var x, y;
+      if (e && typeof e.clientX === "number" && e.clientX) {
+        x = e.clientX; y = e.clientY;
+      } else {
+        var r = el.getBoundingClientRect();
+        x = r.left + r.width / 2; y = r.top;
+      }
+      var w = tip.offsetWidth, h = tip.offsetHeight;
+      tip.style.left = Math.max(8, Math.min(x + 14, window.innerWidth - w - 8)) + "px";
+      tip.style.top  = Math.max(8, y - h - 12) + "px";
+    };
+    var hide = function () { tip.classList.remove("is-on"); };
+
+    el.addEventListener("mouseenter", show);
+    el.addEventListener("mousemove", position);
+    el.addEventListener("mouseleave", hide);
+    el.addEventListener("focus", show);
+    el.addEventListener("blur", hide);
+  }
+
+  /* ==========================================================================
+     RENDER — timeline
+     ========================================================================== */
+  function renderTimeline(v, r) {
+    var track = $("cgc-track");
+    var axis  = $("cgc-axis");
+    track.innerHTML = "";
+    axis.innerHTML  = "";
+
+    // Cash-positive case: the client pays before you do, so there is no gold
+    // segment and the key for it would be a legend entry pointing at nothing.
+    $("cgc-legend-gap").style.display = r.gapDays > 0 ? "" : "none";
+    $("cgc-tl-sub").textContent = r.gapDays > 0
+      ? "One week of work, from the day it is done to the day the client pays."
+      : "One week of work. The client's money lands before your payroll leaves.";
+
+    var span = Math.max(r.daysToCash, r.daysToPay, 1);
+
+    var payPct  = (r.daysToPay / span) * 100;
+    var cashPct = (r.daysToCash / span) * 100;
+
+    // Segment A — from work done to payday (de-emphasis grey)
+    var segA = document.createElement("div");
+    segA.className = "cgc__seg cgc__seg--dim";
+    segA.style.left = "0";
+    segA.style.width = "calc(" + payPct + "% - 2px)";  // 2px surface gap
+    track.appendChild(segA);
+    bindTip(segA, "Before you pay out",
+      days(r.daysToPay) + " " + plural(r.daysToPay, "day", "days") +
+      " from the work being done to the money leaving your account.");
+
+    // Segment B — the funding gap (gold accent)
+    if (r.gapDays > 0) {
+      var segB = document.createElement("div");
+      segB.className = "cgc__seg cgc__seg--gold";
+      segB.style.left  = payPct + "%";
+      segB.style.width = (cashPct - payPct) + "%";
+      track.appendChild(segB);
+      bindTip(segB, "You are funding this",
+        days(r.gapDays) + " " + plural(r.gapDays, "day", "days") + " at " +
+        money(r.dailyCost) + " a day — " + money(r.working) + " outstanding at any moment.");
+
+      // Direct label: inside the segment only if it genuinely fits, else outside
+      var label = document.createElement("span");
+      label.className = "cgc__seglabel";
+      label.textContent = days(r.gapDays) + " " + plural(r.gapDays, "day", "days") + " funded by you";
+      track.appendChild(label);
+
+      requestAnimationFrame(function () {
+        var segW = segB.getBoundingClientRect().width;
+        var txtW = label.getBoundingClientRect().width;
+        if (txtW + 18 <= segW) {
+          label.className = "cgc__seglabel cgc__seglabel--in";
+          label.style.left = payPct + "%";
+        } else {
+          label.className = "cgc__seglabel cgc__seglabel--out";
+          label.style.left = cashPct + "%";
+          // Never let it clip: if it runs past the end of the track, drop it.
+          // The milestone list, the KPI and the tooltip all still carry the number.
+          if (label.getBoundingClientRect().right > track.getBoundingClientRect().right) {
+            label.remove();
+          }
+        }
+      });
+    }
+
+    // Axis ticks — clean round numbers, as many as the width will take without
+    // crowding. The end labels are anchored inward so they can never be clipped.
+    var trackW  = track.getBoundingClientRect().width || 600;
+    var maxTicks = Math.max(2, Math.floor(trackW / 72));
+    var ladder = [1, 2, 5, 10, 15, 20, 30, 50, 100, 200];
+    var step = ladder[ladder.length - 1];
+    for (var i = 0; i < ladder.length; i++) {
+      if (Math.floor(span / ladder[i]) + 1 <= maxTicks) { step = ladder[i]; break; }
+    }
+
+    for (var d = 0; d <= span; d += step) {
+      var t = document.createElement("span");
+      t.className = "cgc__tick";
+      t.style.left = ((d / span) * 100) + "%";
+      t.textContent = "Day " + d;
+      axis.appendChild(t);
+    }
+
+    // Nothing may hang off either end: re-anchor the outermost labels against
+    // their own tick mark, which keeps the mark on the true data position.
+    requestAnimationFrame(function () {
+      var bounds = axis.getBoundingClientRect();
+      Array.prototype.forEach.call(axis.children, function (t) {
+        var r = t.getBoundingClientRect();
+        if (r.left < bounds.left - 0.5) t.classList.add("cgc__tick--start");
+        else if (r.right > bounds.right + 0.5) t.classList.add("cgc__tick--end");
+      });
+    });
+
+    // Milestones list — avoids label collisions on the bar entirely
+    var ms = $("cgc-milestones");
+    ms.innerHTML = "";
+    [
+      ["hollow", "Work is done", 0],
+      ["dim",    "Invoice raised", r.daysToInvoice],
+      ["dim",    "You pay your workers", r.daysToPay],
+      ["gold",   "Client pays you", r.daysToCash]
+    ].sort(function (a, b) { return a[2] - b[2]; })
+     .forEach(function (m) {
+      var li = document.createElement("li");
+      li.className = "cgc__milestone";
+      var dot = document.createElement("span");
+      dot.className = "cgc__dot" + (m[0] === "gold" ? " cgc__dot--gold" : m[0] === "hollow" ? " cgc__dot--hollow" : "");
+      var name = document.createElement("span");
+      name.textContent = m[1];
+      var day = document.createElement("span");
+      day.className = "cgc__mday";
+      day.textContent = m[2] === 0 ? "day 0" : "day " + days(m[2]);
+      li.appendChild(dot); li.appendChild(name); li.appendChild(day);
+      ms.appendChild(li);
+    });
+
+    $("cgc-tl-desc").textContent =
+      "Timeline of one week of work. Work is done on day 0. You pay your workers on day " +
+      days(r.daysToPay) + ". The client pays you on day " + days(r.daysToCash) + ". " +
+      (r.gapDays > 0
+        ? "The " + days(r.gapDays) + " days in between are funded by you, worth " + money(r.working) + "."
+        : "The client pays you before your payroll leaves, so there is no funding gap.");
+  }
+
+  /* ==========================================================================
+     RENDER — growth comparison
+     ========================================================================== */
+  function renderGrowth(v, r) {
+    var wrap = $("cgc-bars");
+    var legend = wrap.previousElementSibling;
+    wrap.innerHTML = "";
+
+    // Cash-positive: there is no funding requirement to draw, so say it in
+    // words rather than plot a bar with a negative length.
+    if (r.gapDays <= 0) {
+      wrap.style.display = "none";
+      legend.style.display = "none";
+      $("cgc-growth-sub").textContent = v.extra > 0
+        ? "On these figures the cycle funds itself, so taking on more workers needs no extra working capital. Adding " +
+          v.extra + " " + plural(v.extra, "worker", "workers") +
+          " would put roughly " + money(Math.abs(r.extraFunding)) + " more into your cash position, not take it out."
+        : "On these figures the cycle funds itself, so taking on more workers needs no extra working capital.";
+      $("cgc-growth-desc").textContent = $("cgc-growth-sub").textContent;
+      return;
+    }
+    wrap.style.display = "";
+    legend.style.display = "";
+
+    var max = Math.max(r.totalAfter, r.working, 1);
+
+    function bar(labelText, base, add) {
+      var row = document.createElement("div");
+      row.className = "cgc__bar";
+
+      var lab = document.createElement("span");
+      lab.className = "cgc__barlabel";
+      lab.textContent = labelText;
+
+      var line = document.createElement("div");
+      line.className = "cgc__barline";
+
+      var track = document.createElement("div");
+      track.className = "cgc__bartrack";
+
+      var segBase = document.createElement("div");
+      segBase.className = "cgc__barseg cgc__barseg--base" + (add > 0 ? "" : " is-only");
+      segBase.style.width = ((base / max) * 100) + "%";
+      track.appendChild(segBase);
+      bindTip(segBase, "Funding today", money(base) + " of your own cash in the gap.");
+
+      if (add > 0) {
+        var segAdd = document.createElement("div");
+        segAdd.className = "cgc__barseg cgc__barseg--add";
+        segAdd.style.width = ((add / max) * 100) + "%";
+        track.appendChild(segAdd);
+        bindTip(segAdd, "Extra funding needed",
+          money(add) + " more to carry " + v.extra + " additional " +
+          plural(v.extra, "worker", "workers") + ".");
+      }
+
+      var val = document.createElement("span");
+      val.className = "cgc__barval";
+      val.textContent = money(base + add);
+
+      line.appendChild(track);
+      line.appendChild(val);
+      row.appendChild(lab);
+      row.appendChild(line);
+      wrap.appendChild(row);
+    }
+
+    bar("Today", r.working, 0);
+    if (v.extra > 0) {
+      bar("+" + v.extra + " " + plural(v.extra, "worker", "workers"), r.working, r.extraFunding);
+    }
+
+    $("cgc-growth-sub").textContent = v.extra > 0
+      ? "Adding " + v.extra + " " + plural(v.extra, "worker", "workers") +
+        " at the same average pay needs another " + money(r.extraFunding) +
+        " of working capital before a penny of extra margin lands."
+      : "Set a number of workers to add and this will show what the growth costs you in cash.";
+
+    $("cgc-growth-desc").textContent = v.extra > 0
+      ? "Bar chart. Funding today " + money(r.working) + ". With " + v.extra +
+        " more workers, " + money(r.totalAfter) + ", of which " + money(r.extraFunding) + " is new."
+      : "Funding today " + money(r.working) + ".";
+
+    $("cgc-growth-chart").style.display = "";
+  }
+
+  /* ==========================================================================
+     RENDER — headline, KPIs, callout, table
+     ========================================================================== */
+  function renderHeadline(v, r) {
+    var positive = r.gapDays > 0;
+
+    $("cgc-hero-label").textContent = positive
+      ? "Working capital tied up at any moment"
+      : "You are cash-positive on this cycle";
+
+    $("cgc-hero-value").textContent = money(Math.abs(r.working));
+
+    $("cgc-hero-note").textContent = positive
+      ? "That is your own money, permanently in the business, that you cannot spend on anything else. It grows every time you grow."
+      : "Your clients pay you before your payroll leaves the account, so the cycle funds itself. Worth checking your terms are really being met.";
+
+    $("cgc-kpi-gap").innerHTML = days(Math.abs(r.gapDays)) +
+      ' <small>' + plural(r.gapDays, "day", "days") + (positive ? "" : " ahead") + '</small>';
+    $("cgc-kpi-perworker").previousElementSibling.textContent =
+      positive ? "Funded per worker" : "Ahead per worker";
+    $("cgc-kpi-perworker").textContent = money(Math.abs(r.perWorker));
+    $("cgc-kpi-payroll").textContent   = money(r.weeklyCost);
+    $("cgc-kpi-ledger").textContent    = money(r.ledger);
+  }
+
+  function renderCallout(v, r) {
+    var el = $("cgc-callout");
+    el.innerHTML = "";
+
+    function p(html) {
+      var node = document.createElement("p");
+      node.innerHTML = html;
+      el.appendChild(node);
+    }
+
+    if (r.gapDays > 0) {
+      p("<strong>Every week you take off your client payment terms releases about " +
+        money(r.weekOfTerms) + ".</strong> Getting from " + days(v.terms) + " days to " +
+        days(Math.max(v.terms - 15, 0)) + " would put roughly " +
+        money(r.dailyCost * Math.min(15, v.terms)) + " back in your account.");
+
+      p("Your sales ledger — invoiced but unpaid — sits at about <strong>" + money(r.ledger) +
+        "</strong>. A facility advancing " + Math.round(CGC_CONFIG.advanceRate * 100) +
+        "% against it would release around <strong>" + money(r.advance) + "</strong>, which is " +
+        (r.advance >= r.working
+          ? "more than the " + money(r.working) + " gap you are currently funding yourself."
+          : "about " + Math.round((r.advance / r.working) * 100) + "% of the " + money(r.working) +
+            " you are currently funding yourself.") +
+        " Whether that is the right answer for you is a conversation worth having.");
+    } else {
+      p("<strong>You are ahead on the cycle by " + days(Math.abs(r.gapDays)) + " " +
+        plural(r.gapDays, "day", "days") + ".</strong> That is unusual and worth protecting — " +
+        "it usually depends on clients paying to terms every single week.");
+    }
+  }
+
+  function renderTable(v, r) {
+    var body = $("cgc-table").querySelector("tbody");
+    body.innerHTML = "";
+
+    var rows = [
+      ["Workers on assignment", String(v.workers)],
+      ["Average weekly pay", money(v.pay)],
+      ["Employment on-costs", v.oncost + "%"],
+      ["Weekly payroll cost", money(r.weeklyCost)],
+      ["Daily payroll cost", money(r.dailyCost)],
+      ["Days from work done to workers paid", days(r.daysToPay) + " days"],
+      ["Days from work done to invoice raised", days(r.daysToInvoice) + " days"],
+      ["Client payment terms", days(v.terms) + " days"],
+      ["Days from work done to cash received", days(r.daysToCash) + " days"],
+      ["Cash gap", days(r.gapDays) + " days"],
+      ["Working capital tied up", money(r.working)],
+      ["Funded per worker", money(r.perWorker)],
+      ["Workers to add", String(v.extra)],
+      ["Extra working capital needed", money(r.extraFunding)],
+      ["Working capital after growth", money(r.totalAfter)],
+      ["Gross margin", v.margin + "%"],
+      ["Sales ledger (invoiced, unpaid)", money(r.ledger)],
+      [Math.round(CGC_CONFIG.advanceRate * 100) + "% advance against the ledger", money(r.advance)]
+    ];
+
+    rows.forEach(function (row) {
+      var tr = document.createElement("tr");
+      var th = document.createElement("th");
+      th.setAttribute("scope", "row");
+      th.textContent = row[0];
+      var td = document.createElement("td");
+      td.textContent = row[1];
+      tr.appendChild(th); tr.appendChild(td);
+      body.appendChild(tr);
+    });
+  }
+
+  /* ==========================================================================
+     MAIN UPDATE
+     ========================================================================== */
+  var latest = { v: null, r: null };
+
+  function update() {
+    var v = readValues();
+    var r = compute(v);
+    latest.v = v; latest.r = r;
+
+    renderHeadline(v, r);
+    renderTimeline(v, r);
+    renderGrowth(v, r);
+    renderCallout(v, r);
+    renderTable(v, r);
+
+    writeUrl(v);
+  }
+
+  /* ==========================================================================
+     SHAREABLE URL — so a link carries the numbers with it
+     ========================================================================== */
+  var URL_KEYS = ["workers", "pay", "terms", "extra", "paylag", "invlag", "oncost", "margin"];
+
+  function writeUrl(v) {
+    if (!window.history || !window.history.replaceState) return;
+    var q = new URLSearchParams();
+    URL_KEYS.forEach(function (k) { q.set(k, String(v[k])); });
+    q.set("pf", String(v.payfreq));
+    q.set("if", String(v.invfreq));
+    try {
+      window.history.replaceState(null, "", location.pathname + "?" + q.toString() + location.hash);
+    } catch (e) { /* file:// and sandboxed frames — harmless */ }
+  }
+
+  function readUrl() {
+    var q;
+    try { q = new URLSearchParams(location.search); } catch (e) { return; }
+    URL_KEYS.forEach(function (k) {
+      var raw = q.get(k);
+      if (raw === null) return;
+      var n = Number(raw);
+      var f = FIELDS[k];
+      if (isFinite(n) && n >= f.min && n <= f.max) f.el.value = String(n);
+    });
+    if (q.get("pf")) $("cgc-payfreq").value = q.get("pf");
+    if (q.get("if")) $("cgc-invfreq").value = q.get("if");
+  }
+
+  /* ==========================================================================
+     CRM
+     ========================================================================== */
+  function buildPayload() {
+    var v = latest.v, r = latest.r;
+    return {
+      // Contact
+      firstname: ($("cgc-name").value || "").trim(),
+      company:   ($("cgc-company").value || "").trim(),
+      email:     ($("cgc-email").value || "").trim(),
+
+      // Qualification data — worker numbers, pay cycle, debtor days
+      cg_workers:            v.workers,
+      cg_avg_weekly_pay:     Math.round(v.pay),
+      cg_pay_frequency_days: v.payfreq,
+      cg_payroll_delay_days: v.paylag,
+      cg_invoice_freq_days:  v.invfreq,
+      cg_invoice_delay_days: v.invlag,
+      cg_debtor_days:        v.terms,
+      cg_oncost_pct:         v.oncost,
+      cg_margin_pct:         v.margin,
+
+      // Results
+      cg_gap_days:           Math.round(r.gapDays * 10) / 10,
+      cg_working_capital:    Math.round(r.working),
+      cg_weekly_payroll:     Math.round(r.weeklyCost),
+      cg_sales_ledger:       Math.round(r.ledger),
+      cg_extra_workers:      v.extra,
+      cg_extra_funding:      Math.round(r.extraFunding),
+
+      // Provenance
+      cg_source_url:         location.href,
+      cg_submitted_at:       new Date().toISOString()
+    };
+  }
+
+  function submitLead(payload) {
+    var hs = CGC_CONFIG.crm.hubspot;
+
+    if (hs.portalId && hs.formGuid) {
+      var fields = Object.keys(payload).map(function (name) {
+        return { name: name, value: String(payload[name]) };
+      });
+      return fetch(
+        "https://api.hsforms.com/submissions/v3/integration/submit/" +
+        encodeURIComponent(hs.portalId) + "/" + encodeURIComponent(hs.formGuid),
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            fields: fields,
+            context: { pageUri: location.href, pageName: document.title }
+          })
+        }
+      ).then(function (res) {
+        if (!res.ok) throw new Error("HubSpot returned " + res.status);
+        return res;
+      });
+    }
+
+    if (CGC_CONFIG.crm.endpoint) {
+      return fetch(CGC_CONFIG.crm.endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      }).then(function (res) {
+        if (!res.ok) throw new Error("Endpoint returned " + res.status);
+        return res;
+      });
+    }
+
+    // Not wired up yet — don't fail silently in the console, but don't break the tool.
+    console.info("[cash-gap-calculator] No CRM configured. Payload:", payload);
+    return Promise.resolve();
+  }
+
+  /* ==========================================================================
+     WIRING
+     ========================================================================== */
+  function init() {
+    Object.keys(FIELDS).forEach(function (k) { FIELDS[k].el = $("cgc-" + k); });
+
+    readUrl();
+
+    var form = $("cgc-form");
+    form.addEventListener("input", update);
+    form.addEventListener("change", update);
+    form.addEventListener("submit", function (e) { e.preventDefault(); update(); });
+
+    // Sensible payroll-delay default when the pay frequency changes, unless
+    // the user has already set their own.
+    var paylagTouched = false;
+    $("cgc-paylag").addEventListener("input", function () { paylagTouched = true; });
+    $("cgc-payfreq").addEventListener("change", function () {
+      if (paylagTouched) return;
+      var map = { "7": 5, "14": 7, "28": 10, "30": 10 };
+      $("cgc-paylag").value = map[this.value] || 5;
+      update();
+    });
+
+    $("cgc-privacy-link").setAttribute("href", CGC_CONFIG.privacyUrl);
+
+    $("cgc-print").addEventListener("click", function () { window.print(); });
+
+    $("cgc-share").addEventListener("click", function () {
+      var btn = this;
+      var done = function (msg) {
+        var original = "Copy link to share";
+        btn.textContent = msg;
+        setTimeout(function () { btn.textContent = original; }, 2200);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(location.href)
+          .then(function () { done("Link copied"); })
+          .catch(function () { done("Press Ctrl+C to copy"); });
+      } else {
+        done("Copy the address bar");
+      }
+    });
+
+    $("cgc-lead").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var status = $("cgc-leadstatus");
+      var btn = $("cgc-send");
+      var email = $("cgc-email").value.trim();
+
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        status.className = "cgc__status cgc__status--err";
+        status.textContent = "Please check the email address.";
+        $("cgc-email").focus();
+        return;
+      }
+
+      btn.disabled = true;
+      status.className = "cgc__status";
+      status.textContent = "Sending…";
+
+      submitLead(buildPayload())
+        .then(function () {
+          status.className = "cgc__status cgc__status--ok";
+          status.textContent = "Thanks — the breakdown is on its way to " + email + ".";
+          $("cgc-lead").reset();
+        })
+        .catch(function (err) {
+          console.error("[cash-gap-calculator]", err);
+          status.className = "cgc__status cgc__status--err";
+          status.textContent = "Something went wrong sending that. Please try again, or email us directly.";
+        })
+        .then(function () { btn.disabled = false; });
+    });
+
+    window.addEventListener("resize", function () {
+      if (latest.v) renderTimeline(latest.v, latest.r);
+    });
+
+    update();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+
+  // Small public hook, in case you want to fire analytics on calculation
+  window.CashGapCalculator = {
+    config: CGC_CONFIG,
+    getResults: function () { return { inputs: latest.v, results: latest.r }; }
+  };
+})();
+</script>
+</body>
+</html>
