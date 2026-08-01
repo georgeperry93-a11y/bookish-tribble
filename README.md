@@ -1,11 +1,21 @@
-# Cash gap calculator
+# Kingsway tools
 
-A single-file, ungated calculator for recruitment agency owners. They enter worker
+Two single-file tools. No build step, no dependencies.
+
+| File | Who it is for |
+|---|---|
+| `cash-gap-calculator.html` | Public. Ungated lead tool for staffing agency owners. |
+| `baseline-savings-ledger.html` | Internal. Captures the client baseline at discovery and evidences the saving at review. |
+
+Both are built on the same tokens — `#181F24` paper, `#212A30` card, `#C9A961`
+gold, Barlow Condensed over IBM Plex Sans — so they read as one system.
+
+## Cash gap calculator
+
+A single-file, ungated calculator for staffing agency owners. They enter worker
 numbers, average weekly pay and client payment terms; it shows how much working
 capital they are funding at any moment, and how much more they would need to add
 another 50 workers.
-
-`cash-gap-calculator.html` — no build step, no dependencies, no external requests.
 
 ## Embedding it in an existing site
 
@@ -142,3 +152,37 @@ advice, and the disclaimer is the thing standing between the two.
 
 The privacy notice link points at `/privacy` by default; change `CGC_CONFIG.privacyUrl`
 to wherever yours actually lives.
+
+---
+
+## Baseline & savings ledger
+
+Internal onboarding tool. Records what the client was paying and how long it was
+taking on the day we met them, then evidences the change at each review. Data stays
+in the browser tab; Export writes a JSON client file, Import reopens it.
+
+### A blank is not a zero
+
+The "Where they are now" fields start empty, not at zero, and every figure that
+depends on them — annual saving, hours given back, working capital freed, the
+whole Now column and the review script — stays a dash until at least one of them
+is filled in.
+
+This matters because those fields previously defaulted to `0`, which the maths
+could not tell apart from "genuinely costs nothing now". Filling in only the
+baseline, exactly as Step 3 instructs, produced a headline reading **£55,673
+annual saving — 100% of their baseline cost**, and generated a client-facing
+script claiming it, before anything had changed. The true figure on the same
+inputs, once the new arrangement had run, was £21,212.
+
+### Two things left as they are
+
+Worth a decision, but not changed:
+
+- **Pay queries may double-count.** "Hours per week spent on payroll internally"
+  plausibly already includes time spent handling pay queries, which are then
+  costed again on their own line. If so, the baseline total is overstated. Either
+  reword the hours question to exclude query handling, or drop the separate line.
+- **Form labels are not associated with their inputs.** No `for`/`id` pairing, so
+  clicking a label does not focus the field and screen readers do not announce it.
+  Fine for internal use, worth fixing before it goes anywhere near a client.
