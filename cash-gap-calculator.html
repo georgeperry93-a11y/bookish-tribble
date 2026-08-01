@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<!-- Standalone only. Embedded in the site, these are already loaded — drop this line. -->
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <title>Cash Gap Calculator — Kingsway Payroll Services</title>
 <meta name="description" content="Free calculator for staffing agencies. Enter your worker numbers, weekly pay and client payment terms to see how much working capital you are funding at any moment — and how much more you would need to add another 50 workers.">
 
@@ -28,42 +31,41 @@
    1. THEME TOKENS — edit these to match your site exactly
    ========================================================================== */
 .cgc {
-  /* Surfaces — sampled from kingswaypayroll.co.uk                          */
-  --cgc-plane:        #1A1F23;  /* the section this sits in                 */
-  --cgc-surface:      #22292F;  /* panel / card + chart surface             */
-  --cgc-surface-2:    #1A1F23;  /* inputs, inset blocks                     */
-  --cgc-surface-3:    #2A323A;  /* hover                                    */
-  --cgc-band:         #111419;  /* the near-black band, for inset panels    */
+  /* House design system — the same tokens as the Baseline & Savings Ledger */
+  --cgc-plane:        #181F24;  /* paper: the page this sits on             */
+  --cgc-surface:      #212A30;  /* card: panel + chart surface              */
+  --cgc-surface-2:    #141A1F;  /* ink: inputs                              */
+  --cgc-surface-3:    #1E252B;  /* ink-2: hover, inset blocks               */
+  --cgc-band:         #101519;  /* void: the near-black band                */
 
   /* Ink */
   --cgc-ink:          #FFFFFF;  /* headings                                 */
-  --cgc-ink-2:        #A9AFB2;  /* body copy                                */
-  --cgc-ink-muted:    #7D858A;  /* axis, captions, help text                */
+  --cgc-ink-2:        #DFE5E9;  /* text: body copy                          */
+  --cgc-ink-muted:    #A6AFB6;  /* text-2: captions, axis                   */
+  --cgc-ink-faint:    #7C858D;  /* hints under a label                      */
 
   /* Gold — single-hue ordinal ramp, validated against --cgc-surface        */
-  --cgc-gold:         #C3AA6B;  /* brand gold: the number that matters      */
-  --cgc-gold-lift:    #E1C478;  /* light gold: CTA hover, small labels      */
-  --cgc-gold-deep:    #8E7A44;  /* lower step of the same ramp (3.97:1)     */
-  --cgc-gold-wash:    rgba(195,170,107,0.09);
-  --cgc-on-gold:      #14171B;  /* text sitting on a gold fill              */
+  --cgc-gold:         #C9A961;  /* brand: the number that matters           */
+  --cgc-gold-lift:    #E4D0A0;  /* brand-lt: hover                          */
+  --cgc-gold-deep:    #B08F45;  /* brand-dk: lower chart step (4.77:1)      */
+  --cgc-signal:       #E8C46B;  /* signal: the key on the gold tile         */
+  --cgc-gold-wash:    rgba(201,169,97,0.09);
+  --cgc-on-gold:      #12171B;  /* text sitting on a gold fill              */
 
   /* Chart chrome */
-  --cgc-dim:          #697386;  /* de-emphasis grey (3:1; ΔE 20.8 vs gold)  */
-  --cgc-grid:         #2A323A;
-  --cgc-hairline:     rgba(255,255,255,0.11);
+  --cgc-dim:          #697386;  /* de-emphasis grey (3:1; ΔE 21.3 vs gold)  */
+  --cgc-grid:         #2C353C;  /* line-dk                                  */
+  --cgc-hairline:     #2E383F;  /* line                                     */
 
   /* Status (reserved — never reused as a series colour) */
-  --cgc-good:         #0CA30C;
-  --cgc-warn:         #FAB219;
+  --cgc-good:         #5FAE7E;
+  --cgc-warn:         #C9614A;
 
-  /* Square corners, as on the site */
-  --cgc-radius:       0px;
-  --cgc-radius-sm:    0px;
+  --cgc-radius:       3px;
+  --cgc-radius-sm:    2px;
 
-  /* Type. If you embed this in the site, set these two to the families the
-     site already loads and the webfonts come along for free.               */
-  --cgc-font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  --cgc-font-head: "Oswald", "Arial Narrow", "Helvetica Neue Condensed", var(--cgc-font);
+  --cgc-font: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --cgc-font-head: "Barlow Condensed", Impact, "Arial Narrow", sans-serif;
 
   color-scheme: dark;
   font-family: var(--cgc-font);
@@ -81,18 +83,17 @@
 .cgc__wrap { max-width: 1080px; margin: 0 auto; }
 
 .cgc__eyebrow {
-  font-size: 12.5px; letter-spacing: .16em; text-transform: uppercase;
-  color: var(--cgc-gold); font-weight: 700; margin: 0 0 14px;
+  font-size: 11.5px; letter-spacing: .18em; text-transform: uppercase;
+  color: var(--cgc-gold); font-weight: 600; margin: 0 0 12px;
 }
 .cgc__title {
   font-family: var(--cgc-font-head);
-  font-size: clamp(32px, 5.4vw, 54px); line-height: 1.04; font-weight: 800;
-  letter-spacing: -0.005em; text-transform: uppercase;
-  color: var(--cgc-ink); margin: 0 0 18px;
+  font-size: clamp(34px, 5.6vw, 56px); line-height: 1.02; font-weight: 700;
+  text-transform: uppercase; color: var(--cgc-ink); margin: 0 0 16px;
 }
 .cgc__standfirst {
-  font-size: clamp(16px, 1.7vw, 19px); color: var(--cgc-ink-2);
-  margin: 0 0 10px; max-width: 60ch;
+  font-size: 16.5px; color: var(--cgc-ink-muted);
+  margin: 0 0 10px; max-width: 64ch;
 }
 .cgc__title b, .cgc__standfirst b { color: var(--cgc-gold); font-weight: inherit; }
 .cgc__nogate {
@@ -119,16 +120,22 @@
 }
 
 .cgc__h2 {
-  font-size: 12px; letter-spacing: .16em; text-transform: uppercase;
-  color: var(--cgc-gold); font-weight: 700; margin: 0 0 20px;
+  font-size: 11.5px; letter-spacing: .18em; text-transform: uppercase;
+  color: var(--cgc-gold); font-weight: 600; margin: 0 0 20px;
 }
 
 /* ==========================================================================
    3. FORM
    ========================================================================== */
 .cgc__field { margin-bottom: 18px; }
-.cgc__label { display: block; font-size: 14px; font-weight: 600; color: var(--cgc-ink); margin-bottom: 6px; }
-.cgc__help { display: block; font-size: 12.5px; color: var(--cgc-ink-muted); margin-bottom: 8px; }
+.cgc__label {
+  display: block; font-size: 11.5px; font-weight: 600; letter-spacing: .1em;
+  text-transform: uppercase; color: var(--cgc-ink-muted); margin-bottom: 7px;
+}
+.cgc__help {
+  display: block; font-size: 12.5px; color: var(--cgc-ink-faint);
+  letter-spacing: 0; text-transform: none; font-weight: 400; margin-bottom: 8px;
+}
 
 .cgc__inputwrap { position: relative; display: flex; align-items: center; }
 .cgc__prefix, .cgc__suffix {
@@ -189,22 +196,29 @@
 .cgc__herolabel { font-size: 14px; color: var(--cgc-ink-2); margin: 0 0 6px; }
 .cgc__heroval {
   font-family: var(--cgc-font-head);
-  font-size: clamp(46px, 7.6vw, 72px); font-weight: 800; letter-spacing: -0.015em;
-  line-height: 1.0; color: var(--cgc-gold); margin: 0;
+  font-size: clamp(46px, 7.6vw, 72px); font-weight: 700;
+  line-height: 1.02; color: var(--cgc-gold); margin: 0;
 }
 .cgc__heronote { font-size: 13.5px; color: var(--cgc-ink-muted); margin: 8px 0 0; max-width: 46ch; }
 
 .cgc__kpis {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 1px; background: var(--cgc-hairline);
-  border: 1px solid var(--cgc-hairline); border-radius: var(--cgc-radius-sm);
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(152px, 1fr));
+  gap: 1px; background: var(--cgc-grid);
+  border: 1px solid var(--cgc-grid); border-radius: var(--cgc-radius);
   overflow: hidden; margin-top: 26px;
 }
-.cgc__kpi { background: var(--cgc-surface); padding: 15px 16px; }
-.cgc__kpi dt { font-size: 12.5px; color: var(--cgc-ink-muted); margin: 0 0 5px; }
+/* Values keep a common baseline even when a label wraps to two lines */
+.cgc__kpi {
+  background: var(--cgc-surface-3); padding: 17px 18px;
+  display: flex; flex-direction: column; justify-content: space-between; gap: 6px;
+}
+.cgc__kpi dt {
+  font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--cgc-ink-muted); margin: 0 0 6px;
+}
 .cgc__kpi dd {
-  margin: 0; font-family: var(--cgc-font-head); font-size: 24px;
-  font-weight: 700; letter-spacing: -0.01em; color: var(--cgc-ink);
+  margin: 0; font-family: var(--cgc-font-head); font-size: 30px;
+  font-weight: 700; line-height: 1.05; color: var(--cgc-ink);
 }
 .cgc__kpi dd small { font-size: 13px; font-weight: 450; color: var(--cgc-ink-muted); letter-spacing: 0; }
 
@@ -212,10 +226,10 @@
 .cgc__chart { margin-top: 30px; }
 .cgc__chartttl {
   font-family: var(--cgc-font-head); font-size: 19px; font-weight: 700;
-  text-transform: uppercase; letter-spacing: .005em;
-  color: var(--cgc-ink); margin: 0 0 5px;
+  text-transform: uppercase; letter-spacing: .02em;
+  color: var(--cgc-ink); margin: 0 0 6px;
 }
-.cgc__chartsub { font-size: 13px; color: var(--cgc-ink-muted); margin: 0 0 20px; }
+.cgc__chartsub { font-size: 15px; color: var(--cgc-ink-muted); margin: 0 0 20px; max-width: 66ch; }
 
 .cgc__legend { display: flex; flex-wrap: wrap; gap: 16px; margin: 0 0 16px; padding: 0; list-style: none; }
 .cgc__legend li { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--cgc-ink-2); }
@@ -278,9 +292,9 @@
 
 /* Callout */
 .cgc__callout {
-  margin-top: 30px; padding: 18px 20px; border-radius: var(--cgc-radius-sm);
-  background: var(--cgc-gold-wash); border: 1px solid rgba(201,162,39,0.26);
-  font-size: 14px; color: var(--cgc-ink-2);
+  margin-top: 30px; padding: 15px 20px;
+  background: var(--cgc-surface-3); border-left: 3px solid var(--cgc-gold);
+  font-size: 15.5px; color: var(--cgc-ink-muted);
 }
 .cgc__callout strong { color: var(--cgc-ink); font-weight: 600; }
 .cgc__callout p { margin: 0; }
@@ -288,29 +302,33 @@
 
 /* Table view */
 .cgc__tablewrap { overflow-x: auto; margin-top: 10px; -webkit-overflow-scrolling: touch; }
-.cgc__table { width: 100%; border-collapse: collapse; font-size: 13.5px; min-width: 420px; }
-.cgc__table th, .cgc__table td { text-align: left; padding: 9px 12px 9px 0; border-bottom: 1px solid var(--cgc-grid); }
+.cgc__table { width: 100%; border-collapse: collapse; font-size: 15.5px; min-width: 420px; }
+.cgc__table th, .cgc__table td { text-align: left; padding: 11px 12px 11px 0; border-bottom: 1px solid var(--cgc-grid); }
 .cgc__table td:last-child, .cgc__table th:last-child {
   text-align: right; padding-right: 0; font-variant-numeric: tabular-nums;
 }
-.cgc__table th { color: var(--cgc-ink-muted); font-weight: 550; }
-.cgc__table tbody th { color: var(--cgc-ink-2); font-weight: 450; }
+.cgc__table thead th {
+  font-family: var(--cgc-font-head); font-size: 15px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .04em; color: var(--cgc-gold);
+}
+.cgc__table tbody th { color: var(--cgc-ink-2); font-weight: 400; }
+.cgc__table tbody tr:last-child td, .cgc__table tbody tr:last-child th { border-bottom: none; }
 .cgc__table caption { text-align: left; font-size: 12.5px; color: var(--cgc-ink-muted); padding-bottom: 8px; }
 
 /* ==========================================================================
    5. NEXT STEP / BUTTONS
    ========================================================================== */
 .cgc__btn {
-  font: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
-  white-space: nowrap;
-  border-radius: var(--cgc-radius-sm); padding: 14px 26px;
+  font: inherit; font-size: 13.5px; font-weight: 600; letter-spacing: .02em;
+  cursor: pointer; white-space: nowrap;
+  border-radius: var(--cgc-radius-sm); padding: 13px 20px;
   border: 1px solid transparent; transition: background .15s, border-color .15s, color .15s;
 }
-.cgc__btn--primary { background: var(--cgc-gold); color: var(--cgc-on-gold); }
-.cgc__btn--primary:hover { background: var(--cgc-gold-lift); }
+.cgc__btn--primary { background: var(--cgc-gold); color: var(--cgc-on-gold); border-color: var(--cgc-gold); }
+.cgc__btn--primary:hover { background: var(--cgc-gold-lift); border-color: var(--cgc-gold-lift); }
 .cgc__btn--primary[disabled] { opacity: .55; cursor: not-allowed; }
-.cgc__btn--ghost { background: transparent; color: var(--cgc-ink); border-color: rgba(255,255,255,0.38); }
-.cgc__btn--ghost:hover { background: rgba(255,255,255,0.05); border-color: var(--cgc-ink); }
+.cgc__btn--ghost { background: transparent; color: var(--cgc-gold); border-color: rgba(201,169,97,.45); }
+.cgc__btn--ghost:hover { background: rgba(201,169,97,.08); border-color: var(--cgc-gold); }
 
 .cgc__actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
 a.cgc__btn { display: inline-block; text-decoration: none; }
@@ -381,7 +399,7 @@ a.cgc__btn { display: inline-block; text-decoration: none; }
 <div class="cgc__wrap">
 
   <p class="cgc__eyebrow">Free tool for staffing agencies</p>
-  <h1 class="cgc__title">Your workers get paid Friday. <b>Your clients don't.</b></h1>
+  <h1 class="cgc__title">Your workers get paid Friday.<br><b>Your clients don't.</b></h1>
   <p class="cgc__standfirst">
     You pay out on Friday and wait weeks to be paid for the same work. This shows how much of
     your own money is sitting in that gap right now — and how much more you would need to put
