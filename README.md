@@ -23,12 +23,32 @@ styles, and the script exposes nothing global except `window.CashGapCalculator`.
 
 ### Colours
 
-Edit the custom properties in the `.cgc { … }` rule at the top of the stylesheet.
-The gold is a single-hue ordinal ramp — `--cgc-gold` for the number that matters,
-`--cgc-gold-deep` as its lower step, `--cgc-dim` as the de-emphasis grey. All three
-were checked for contrast against `--cgc-surface`; if you re-tune the gold, keep
-the deep step at or above roughly 3:1 on your surface so the "funding today" bar
-stays visible.
+The palette is sampled from kingswaypayroll.co.uk and set as custom properties in
+the `.cgc { … }` rule at the top of the stylesheet:
+
+| Token | Value | Where it comes from on the site |
+|---|---|---|
+| `--cgc-plane` | `#1A1F23` | main section background |
+| `--cgc-surface` | `#22292F` | panel / card |
+| `--cgc-band` | `#111419` | the near-black header band |
+| `--cgc-gold` | `#C3AA6B` | "FRIDAY.", the hero button |
+| `--cgc-gold-lift` | `#E1C478` | the header CTA, small labels |
+| `--cgc-ink` | `#FFFFFF` | headings |
+| `--cgc-ink-2` | `#A9AFB2` | body copy |
+
+Two chart-only steps are derived rather than sampled: `--cgc-gold-deep` (`#8E7A44`),
+the lower step of the same gold for the "funding today" bar, and `--cgc-dim`
+(`#697386`), the de-emphasis grey on the timeline. Both were checked against the
+card surface — the deep gold clears 3.5:1, and gold-vs-grey separates at ΔE 20.8
+under simulated colour-blindness, so the two timeline segments never merge. If you
+re-tune the gold, re-check those two.
+
+### Type
+
+`--cgc-font` and `--cgc-font-head` are set to a best guess at the site's families
+(a grotesque for body, a condensed face for the heavy uppercase headings). **Set
+these to the families the site actually loads** — once embedded, the webfonts are
+already on the page and it will pick them up with no extra requests.
 
 ### CRM
 
@@ -101,6 +121,10 @@ to a cash-positive reading rather than plotting a negative bar.
 
 ## Other behaviour
 
+- **Book a call.** `CGC_CONFIG.bookACallUrl` points the button at your booking page
+  and appends the visitor's figures as query parameters (`workers`, `weekly_pay`,
+  `terms`, `gap_days`, `working_capital`), so the call opens with their numbers
+  already on the screen. Set it to `""` to hide the button.
 - **Shareable URLs.** Inputs are written to the query string as they change, so a
   copied link carries the numbers with it. The "Copy link to share" button does this.
 - **Print.** "Print or save as PDF" uses the browser's print dialogue against an
